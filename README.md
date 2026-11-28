@@ -2,6 +2,12 @@
 
 # Tamriel
 
+<p align="center">
+  <a href="https://github.com/sjoygsh/Tamriel/actions/workflows/windows.yml"><img src="https://github.com/sjoygsh/Tamriel/actions/workflows/windows.yml/badge.svg?branch=master" alt="Windows build"></a>
+  <a href="https://github.com/sjoygsh/Tamriel/releases/latest"><img src="https://img.shields.io/github/v/release/sjoygsh/Tamriel" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+
 *An all-in-one Skyrim Special Edition mod dealer for Mod Organizer 2 — formerly "Nexus Auto-dl".*
 
 Paste a list of mod **names** (no IDs needed). Tamriel resolves them through
@@ -21,6 +27,15 @@ the load order healthy.
 > **Status:** 1.0. Verified on Windows end to end: sign-in inside the app →
 > Slow download → MO2 archive, installs, BodySlide batch builds and the Skyrim
 > tools. See [verification](docs/VERIFICATION.md).
+
+> [!WARNING]
+> **Use at your own risk.** Tamriel presses Nexus's *Slow download* button for
+> you, in a window you signed into yourself, one file at a time. Nexus Mods'
+> [Terms of Service](https://help.nexusmods.com/article/18-terms-of-service)
+> restrict automated downloading, and Nexus could restrict an account it
+> considers to be breaking them. Tamriel is an unofficial tool, not approved by
+> Nexus Mods. If that worries you, use it for search, Review and installing,
+> and keep large lists modest.
 
 ![Tamriel running on Windows](docs/screenshots/windows-download.png)
 
@@ -284,19 +299,20 @@ browser launch and the built-in window, requirements, collections, the MO2
 installer and tools, BSA reading, SKSE plugin parsing, BodySlide, the Skyrim
 settings tools, and a synthetic featurize → train → load → predict round-trip.
 
-## Roadmap
+## Known limitations and plans
 
-- [x] Phase 1 — multi-candidate search + Nexus API metadata + heuristic scorer
-- [x] Phase 2 — LTR training pipeline + self-improving usage flywheel
-- [x] Phase 3 — local sentence-transformer (ONNX) semantic feature
-- [x] Phase 4 — Review UI screen
-- [x] Phase 5 — author hint parser and MO2 metadata-aware duplicate detection
-- [x] Phase 6a — auto-launch Edge
-- [x] Phase 6b — MO2 installer integration
-- [x] Phase 3 add-on — Gemini Flash tiebreaker
-- [x] Phase 7 — PyInstaller single-file `.exe` distribution
-- [x] 1.0 — all-in-one: requirements, collections, open tabs, Tools and Skyrim
-      tabs, BodySlide, sign-in inside the app; renamed Tamriel
+Tamriel is improved from the problems people report, so
+[open an issue](https://github.com/sjoygsh/Tamriel/issues/new/choose) when
+something goes wrong. Known gaps:
+
+- Windows only; tested on one large MO2 setup (about 1,600 mods) so far.
+- Skyrim Special Edition only (Anniversary Edition content included).
+- Scripted FOMOD installers and files for the game's root folder are left to
+  MO2's own installer.
+- No load-order sorting: run LOOT after installing.
+- The exe is not code-signed, so Windows SmartScreen warns on first start.
+
+Being considered: a mode where you click each download yourself.
 
 ## Troubleshooting
 
