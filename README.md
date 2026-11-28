@@ -8,7 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
-*An all-in-one Skyrim Special Edition mod dealer for Mod Organizer 2 — formerly "Nexus Auto-dl".*
+*An all-in-one Skyrim mod dealer for Mod Organizer 2, for Special and Anniversary Edition on any game version — formerly "Nexus Auto-dl".*
 
 Paste a list of mod **names** (no IDs needed). Tamriel resolves them through
 Nexus search, ranks candidates, asks you to confirm the ambiguous ones, checks
@@ -41,7 +41,8 @@ the load order healthy.
 
 ## Quick start
 
-**You need:** Windows 10 or 11 (64-bit), Skyrim Special Edition,
+**You need:** Windows 10 or 11 (64-bit), Skyrim Special or Anniversary
+Edition (any game version, 1.5.97 to the latest 1.6),
 [Mod Organizer 2](https://github.com/ModOrganizer2/modorganizer/releases) set
 up for it and signed into Nexus (*Settings → Nexus → Connect to Nexus*), and a
 free [Nexus Mods](https://www.nexusmods.com/) account. Premium is not needed.
@@ -306,7 +307,8 @@ Tamriel is improved from the problems people report, so
 something goes wrong. Known gaps:
 
 - Windows only; tested on one large MO2 setup (about 1,600 mods) so far.
-- Skyrim Special Edition only (Anniversary Edition content included).
+- Skyrim Special and Anniversary Edition, any game version (1.5.97, 1.6.x).
+  Legendary Edition (Oldrim) and Skyrim VR are not supported yet.
 - Scripted FOMOD installers and files for the game's root folder are left to
   MO2's own installer.
 - No load-order sorting: run LOOT after installing.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tamriel"
 version = "1.0.1"
-description = "All-in-one Skyrim SE mod downloader and MO2 helper with name-based search, in-app Nexus sign-in and installer"
+description = "All-in-one Skyrim SE/AE mod downloader and MO2 helper with name-based search, in-app Nexus sign-in and installer"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

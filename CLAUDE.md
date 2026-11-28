@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-**Tamriel** — a bulk Skyrim SE mod downloader and all-in-one MO2 helper
+**Tamriel** — a bulk Skyrim SE/AE mod downloader and all-in-one MO2 helper
 (pywebview desktop app, MIT).
 You paste freeform mod *names*; it resolves them to Nexus mod IDs via the Nexus
 search API, ranks candidates, asks for confirmation on ambiguous ones, and
