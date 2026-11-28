@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.spec
+build/
+dist/
+.venv/
+venv/
+
+# App data (user-specific, regenerated)
+data/
+*.sqlite
+*.log
+download_failures.txt
+unresolved_names.txt
+fomod_mods_for_manual_review.txt
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+!packaging/*.spec
+*.egg-info/
+
+# Private notes for coding agents
+CLAUDE.local.md

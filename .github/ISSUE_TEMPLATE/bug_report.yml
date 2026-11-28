@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in Tamriel does not work as it should
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Tamriel version
+      description: From the release you downloaded, e.g. 1.0.0 — or "source" and the commit.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Steps to reproduce help a lot. Include the mod list lines involved.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Activity log
+      description: The relevant lines from the Download tab's Activity panel. Do not paste API keys or nxm:// links.
+      render: text
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: Windows version, MO2 version, browser setting (built-in / Edge / Chrome), free or Premium account.

@@ -1,0 +1,11 @@
+name: Feature request
+description: An idea for Tamriel
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Tamriel to do?
+      description: Describe the problem it solves for your modding.
+    validations:
+      required: true

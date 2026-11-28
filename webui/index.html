@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Tamriel</title>
+<link rel="icon" type="image/svg+xml" href="icon-mark.svg">
+<script src="tailwind.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['JetBrains Mono', 'Cascadia Mono', 'Consolas', 'monospace'],
+        },
+        colors: {
+          ink:    { 950:'#0a0a0a', 900:'#111111', 850:'#161616', 800:'#1c1c1c', 700:'#262626', 600:'#404040' },
+          chalk:  { 50:'#fafafa', 200:'#e5e5e5', 400:'#a3a3a3', 500:'#737373', 600:'#525252' },
+          accent: { DEFAULT:'#10b981', dark:'#059669', glow:'#10b98140' },
+        },
+      },
+    },
+  };
+</script>
+<style>
+  :root { color-scheme: dark; }
+  html, body { background:#0a0a0a; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #262626; border-radius: 10px; border: 2px solid #0a0a0a; }
+  ::-webkit-scrollbar-thumb:hover { background: #404040; }
+
+  .drop-active { border-color: #10b981 !important; background: rgba(16,185,129,0.05) !important; }
+
+  .check-box { width:16px; height:16px; border-radius:4px; border:1.5px solid #404040;
+               display:inline-flex; align-items:center; justify-content:center; transition: all 120ms ease; }
+  input[type=checkbox]:checked + .check-box { background:#10b981; border-color:#10b981; }
+  input[type=checkbox]:checked + .check-box::after {
+    content:''; width:9px; height:5px; border-left:2px solid #0a0a0a;
+    border-bottom:2px solid #0a0a0a; transform: rotate(-45deg) translate(1px,-1px);
+  }
+
+  .progress-track { background:#1c1c1c; height:6px; border-radius:999px; overflow:hidden; }
+  .progress-fill  { background: linear-gradient(90deg, #10b981, #059669); height:100%; border-radius:999px;
+                    transition: width 300ms ease; box-shadow:0 0 12px rgba(16,185,129,0.5); }
+
+  @keyframes pulse-dot { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.55; transform:scale(0.85); } }
+  .pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+  @keyframes slide-in { from { opacity:0; transform:translateY(-2px); } to { opacity:1; transform:none; } }
+  .log-line { animation: slide-in 160ms ease-out; }
+
+  .btn-primary { background: linear-gradient(180deg,#10b981,#059669); color:#062118;
+                 box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 1px 0 rgba(0,0,0,0.6), 0 8px 24px -10px rgba(16,185,129,0.6); }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-primary:active { transform: translateY(1px); }
+  .btn-primary:disabled { opacity:.45; pointer-events:none; }
+  .btn-ghost { background:#161616; color:#e5e5e5; box-shadow: inset 0 0 0 1px #262626; }
+  .btn-ghost:hover { background:#1c1c1c; }
+  .btn-danger { background:transparent; color:#ef4444; box-shadow: inset 0 0 0 1px #3b1818; }
+  .btn-danger:hover { background: rgba(239,68,68,0.08); }
+
+  .eyebrow { font-size:10px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:#525252; }
+
+  textarea, input { outline:none; }
+
+  .tab-btn { position:relative; padding:8px 16px; color:#737373; font-size:13px; font-weight:500; transition: color 120ms; }
+  .tab-btn:hover { color:#e5e5e5; }
+  .tab-btn.active { color:#fafafa; }
+  .tab-btn.active::after { content:''; position:absolute; left:16px; right:16px; bottom:-1px; height:1.5px; background:#10b981; border-radius:2px; }
+
+  .review-card { transition: all 150ms ease; }
+  .candidate { transition: all 120ms ease; cursor:pointer; }
+  .candidate:hover { background:#1c1c1c; }
+  .candidate.selected { background: rgba(16,185,129,0.1); box-shadow: inset 0 0 0 1.5px #10b981; }
+
+  .stat-btn { transition: background 120ms; cursor:pointer; }
+  .stat-btn:hover { background:#1c1c1c; }
+
+  .badge { background:#fab387; color:#0a0a0a; font-size:10px; font-weight:700; padding:1px 6px; border-radius:999px; margin-left:6px; }
+</style>
+</head>
+
+<body class="text-chalk-200 min-h-screen">
+
+<div class="max-w-[1180px] mx-auto px-10 py-10">
+
+  <header class="flex items-end justify-between mb-6">
+    <div>
+      <div class="flex items-center gap-2 mb-2">
+        <div class="w-1.5 h-1.5 rounded-full bg-accent pulse-dot"></div>
+        <span class="eyebrow">Skyrim SE</span>
+      </div>
+      <h1 class="text-4xl font-bold text-chalk-50 tracking-tight flex items-center gap-3"><img src="icon-mark.svg" alt="" class="w-10 h-10">Tamriel</h1>
+      <p class="text-chalk-500 mt-1 text-sm">Bulk-resolve names · score candidates · confirm the difficult ones · download.</p>
+    </div>
+    <div class="text-right">
+      <div class="eyebrow mb-1">Browser bridge</div>
+      <div id="edge-status" class="text-sm font-medium text-chalk-500">not connected</div>
+    </div>
+  </header>
+
+  <nav class="flex gap-1 border-b border-ink-800 mb-8">
+    <button class="tab-btn active" data-tab="download" onclick="showTab('download')">Download</button>
+    <button class="tab-btn" data-tab="review" onclick="showTab('review')">Review <span id="review-badge" class="badge hidden">0</span></button>
+    <button class="tab-btn" data-tab="install" onclick="showTab('install')">Install</button>
+    <button class="tab-btn" data-tab="tools" onclick="showTab('tools')">Tools</button>
+    <button class="tab-btn" data-tab="skyrim" onclick="showTab('skyrim')">Skyrim</button>
+    <button class="tab-btn" data-tab="settings" onclick="showTab('settings')">Settings</button>
+  </nav>
+
+  <!-- DOWNLOAD TAB ============================================== -->
+  <div id="tab-download" class="tab-content">
+    <div class="grid grid-cols-5 gap-6">
+
+      <section class="col-span-3 space-y-4">
+        <div id="dropzone" class="bg-ink-900 border border-ink-700 rounded-xl p-1 transition">
+          <div class="flex items-center justify-between px-4 py-3">
+            <div class="flex items-center gap-3">
+              <span class="eyebrow">Mod list</span>
+              <span id="counter" class="text-xs text-chalk-500"></span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="openFile()" class="btn-ghost text-xs px-3 py-1.5 rounded-md font-medium">Open .txt</button>
+              <button onclick="addOpenTabs()" title="Nexus mod pages open in Firefox, Edge or Chrome" class="btn-ghost text-xs px-3 py-1.5 rounded-md font-medium">Add open Nexus tabs</button>
+              <button onclick="clearInput()" class="btn-ghost text-xs px-3 py-1.5 rounded-md font-medium">Clear</button>
+            </div>
+          </div>
+          <textarea id="input" rows="14"
+            placeholder="Paste mod names, URLs, or IDs — one per line.&#10;# --- SECTION NAME --- creates a separator&#10;Mod Name | 12345  resolves directly&#10;https://www.nexusmods.com/skyrimspecialedition/mods/12345&#10;Skyland by SkyrimGuy  (author hint helps scoring)&#10;Bare Name Goes Through Search&#10;Parent Mod Patch Name  finds an optional file of a mod&#10;SkyUI T  also shows translations (hidden otherwise)"
+            class="w-full bg-ink-950 text-chalk-200 font-mono text-[13px] leading-relaxed
+                   px-4 py-3 rounded-lg border border-ink-700 placeholder-chalk-600
+                   focus:border-accent focus:shadow-glow"></textarea>
+        </div>
+
+        <div class="flex items-center gap-5 px-1">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="opt-installed" class="sr-only" checked>
+            <span class="check-box"></span>
+            <span class="text-sm text-chalk-400">Skip installed</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="opt-downloaded" class="sr-only" checked>
+            <span class="check-box"></span>
+            <span class="text-sm text-chalk-400">Skip downloaded</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2">
+          <button id="btn-start" onclick="startDownload()"
+                  class="btn-primary px-6 py-3 rounded-lg text-sm font-semibold tracking-tight flex items-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-14 9V3z"/></svg>
+            Start download
+          </button>
+          <button id="btn-stop" onclick="stopDownload()" disabled
+                  class="btn-ghost px-4 py-3 rounded-lg text-sm font-medium disabled:opacity-30 disabled:pointer-events-none">Stop</button>
+          <div class="flex-1"></div>
+          <button onclick="resetProgress()" class="btn-danger px-4 py-3 rounded-lg text-sm font-medium">Reset cache</button>
+        </div>
+      </section>
+
+      <aside class="col-span-2 space-y-4">
+        <div class="bg-ink-900 border border-ink-700 rounded-xl p-5">
+          <div class="eyebrow mb-3">Now</div>
+          <div id="now-name" class="text-base text-chalk-50 font-medium leading-snug truncate">Idle</div>
+          <div id="now-meta" class="text-xs text-chalk-500 mt-1">Waiting for queue</div>
+          <div class="mt-5">
+            <div class="flex items-center justify-between text-[11px] mb-2">
+              <span class="text-chalk-500" id="progress-label">0 / 0</span>
+              <span class="text-chalk-400 font-medium" id="progress-pct">0%</span>
+            </div>
+            <div class="progress-track"><div id="progress-fill" class="progress-fill" style="width:0%"></div></div>
+          </div>
+          <div class="grid grid-cols-3 gap-3 mt-5 text-center">
+            <button onclick="showResults('done')" title="Show downloaded mods" class="stat-btn rounded-lg py-2"><div id="stat-ok" class="text-xl font-semibold text-accent tabular-nums">0</div><div class="text-[10px] text-chalk-500 uppercase tracking-wider mt-0.5">Done</div></button>
+            <button onclick="showResults('failed')" title="Show failed and not-found mods" class="stat-btn rounded-lg py-2"><div id="stat-fail" class="text-xl font-semibold text-red-400 tabular-nums">0</div><div class="text-[10px] text-chalk-500 uppercase tracking-wider mt-0.5">Failed</div></button>
+            <button onclick="showResults('skipped')" title="Show skipped mods" class="stat-btn rounded-lg py-2"><div id="stat-skip" class="text-xl font-semibold text-chalk-400 tabular-nums">0</div><div class="text-[10px] text-chalk-500 uppercase tracking-wider mt-0.5">Skipped</div></button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="mt-8">
+      <div class="flex items-center justify-between mb-3">
+        <span class="eyebrow">Activity</span>
+        <button onclick="clearLog()" class="text-xs text-chalk-500 hover:text-chalk-200">clear</button>
+      </div>
+      <div id="log" class="bg-ink-900 border border-ink-700 rounded-xl p-4 h-[260px] overflow-y-auto font-mono text-[12px] leading-relaxed space-y-0.5">
+        <div class="text-chalk-600">Waiting for actions…</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- REVIEW TAB =============================================== -->
+  <div id="tab-review" class="tab-content hidden">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <span class="eyebrow">Ambiguous matches</span>
+        <h2 class="text-2xl font-bold text-chalk-50 mt-1">Confirm which mod is which</h2>
+        <p class="text-chalk-500 text-sm mt-1">Scoring couldn't pick a clear winner. Click the right one, then "Confirm pick". Your choice is pinned for future runs.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="refreshReview()" class="btn-ghost px-3 py-2 rounded-md text-xs font-medium">Refresh</button>
+        <button onclick="confirmAllTop()" class="btn-primary px-4 py-2 rounded-md text-xs font-semibold">Auto-pick top for all</button>
+      </div>
+    </div>
+    <div id="review-list" class="space-y-5">
+      <div class="text-center text-chalk-500 text-sm py-16 border border-dashed border-ink-700 rounded-xl">Nothing to review.</div>
+    </div>
+  </div>
+
+  <div id="tab-install" class="tab-content hidden">
+    <span class="eyebrow">Mod Organizer 2</span>
+    <h2 class="text-2xl font-bold text-chalk-50 mt-1 mb-3">Install downloaded mods</h2>
+    <p class="text-chalk-500 text-sm mb-5">Close MO2 before installing. Archives are installed into your mods folder and added to the selected profile, under the separator named by the list header they came from (created if missing) and in list order. Existing folders are preserved. FOMOD installers are answered automatically: what the installer recommends, steered by your preferred options. Scripted installers and root-game files must be installed through MO2.</p>
+    <div class="flex items-center gap-4 mb-5">
+      <button id="install-refresh" onclick="refreshInstalls()" class="btn-primary px-4 py-2 rounded-md text-sm">Scan downloads</button>
+      <button onclick="installAll()" class="px-4 py-2 rounded-md text-sm border border-ink-700 text-chalk-200">Install all ready (list order)</button>
+      <label class="text-sm text-chalk-300"><input type="checkbox" id="install-enable" class="accent-emerald-500 mr-2">Enable newly installed mods in this profile</label>
+      <label class="text-sm text-chalk-300"><input type="checkbox" id="install-remove" class="accent-emerald-500 mr-2">Delete each archive once installed</label>
+    </div>
+    <label class="block text-xs text-chalk-500 mb-1" for="install-prefer">Preferred FOMOD options (comma separated; start one with ! to avoid it)</label>
+    <input id="install-prefer" onchange="api().save_settings({fomod_prefer: this.value.trim()})" placeholder="NAT 3, Complex Parallax, !Vivid Weathers" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono mb-5">
+    <p id="install-message" role="status" class="text-sm text-chalk-400 mb-4"></p>
+    <div id="install-list" class="space-y-3"></div>
+  </div>
+
+  <!-- TOOLS TAB ================================================ -->
+  <div id="tab-tools" class="tab-content hidden">
+    <span class="eyebrow">Mod Organizer 2</span>
+    <h2 class="text-2xl font-bold text-chalk-50 mt-1 mb-3">Keep the profile healthy</h2>
+    <p class="text-chalk-500 text-sm mb-5">Close MO2 before anything that changes the profile: it rewrites its files when it exits. Every change keeps a backup beside the file.</p>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Masters</div>
+        <p class="text-xs text-chalk-500">Active plugins whose masters are missing, disabled or load later. A missing master is looked up on Nexus by its file name: outfit pages do not always list what their plugin needs.</p>
+        <div class="flex gap-2">
+          <button onclick="toolMasters()" class="btn-primary px-4 py-2 rounded-md text-sm">Check masters</button>
+          <button onclick="toolRepair()" class="px-4 py-2 rounded-md text-sm border border-ink-700 text-chalk-200">Fix load order</button>
+        </div>
+        <div id="tool-masters" class="text-sm space-y-2"></div>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">SKSE plugins</div>
+        <p class="text-xs text-chalk-500">Finds plugin DLLs built for another game version. SKSE silently skips them, and a mod whose scripts wait for its DLL can freeze the game (AddItemMenu's 2019 DLL did on 1.6.1170).</p>
+        <button onclick="toolSkse()" class="btn-primary px-4 py-2 rounded-md text-sm">Check SKSE plugins</button>
+        <div id="tool-skse" class="text-sm space-y-1"></div>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Performance &amp; crashes</div>
+        <p class="text-xs text-chalk-500">Video memory against the texture data of your enabled mods, and the newest crash log read for you: the exception, the DLLs in the call stack and the plugins involved, each with its mod.</p>
+        <div class="flex gap-2">
+          <button onclick="toolPerf()" class="btn-primary px-4 py-2 rounded-md text-sm">Check performance</button>
+          <button onclick="toolCrash()" class="px-4 py-2 rounded-md text-sm border border-ink-700 text-chalk-200">Read latest crash log</button>
+        </div>
+        <div id="tool-diag" class="text-sm space-y-1"></div>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Archived scripts overridden</div>
+        <p class="text-xs text-chalk-500">Loose files always beat a mod's BSA archive, whatever MO2's order says. This lists scripts a higher mod ships in its archive that a lower mod's loose copy replaces (Sacrosanct's vampire scripts were lost this way). If the lower mod is a fix meant to override, leave it; otherwise make the archive win.</p>
+        <button onclick="toolShadow()" class="btn-primary px-4 py-2 rounded-md text-sm">Scan</button>
+        <div id="tool-shadow" class="text-sm space-y-2"></div>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Place plugins</div>
+        <p class="text-xs text-chalk-500">Put plugins (one per line) just before another — e.g. a vampire overhaul that must win, placed ahead of the generated patches that stay last.</p>
+        <textarea id="tool-place" rows="3" placeholder="Sacrosanct - Vampires of Skyrim.esp" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono"></textarea>
+        <div class="flex gap-2 items-center">
+          <span class="text-xs text-chalk-400">before</span>
+          <input id="tool-anchor" value="Race Forward Patch.esp" class="flex-1 bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono">
+          <button onclick="toolPlace()" class="btn-primary px-4 py-2 rounded-md text-sm">Place</button>
+        </div>
+        <p id="tool-place-msg" class="text-xs text-chalk-400"></p>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Backup &amp; downloads</div>
+        <div class="flex gap-2 items-center">
+          <input id="tool-tag" placeholder="before-new-mods" class="flex-1 bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono">
+          <button onclick="toolBackup()" class="btn-primary px-4 py-2 rounded-md text-sm">Back up profile</button>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="toolClean(true)" class="px-4 py-2 rounded-md text-sm border border-ink-700 text-chalk-200">Preview download cleanup</button>
+          <button onclick="toolClean(false)" class="px-4 py-2 rounded-md text-sm border border-red-900 text-red-300">Delete installed archives</button>
+        </div>
+        <p class="text-xs text-chalk-500">Only archives that are installed are deleted; tools, held and manual archives stay.</p>
+        <p id="tool-backup-msg" class="text-xs text-chalk-400"></p>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Unused mods</div>
+        <p class="text-xs text-chalk-500">Disabled mods you can delete. Folders an MO2 tool runs from and LOD-generation resources are kept.</p>
+        <div class="flex gap-2">
+          <button onclick="toolPrunable()" class="btn-primary px-4 py-2 rounded-md text-sm">List disabled mods</button>
+          <button onclick="toolPrune()" class="px-4 py-2 rounded-md text-sm border border-red-900 text-red-300">Delete selected</button>
+        </div>
+        <div id="tool-prune" class="text-sm space-y-1 max-h-64 overflow-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKYRIM TAB =============================================== -->
+  <div id="tab-skyrim" class="tab-content hidden">
+    <span class="eyebrow">Skyrim Special Edition</span>
+    <h2 class="text-2xl font-bold text-chalk-50 mt-1 mb-3">Play, display and performance</h2>
+    <p id="sky-msg" role="status" class="text-sm text-chalk-400 mb-4"></p>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Play</div>
+        <button onclick="skyLaunch()" class="btn-primary px-4 py-2 rounded-md text-sm">Launch Skyrim (SKSE, through MO2)</button>
+        <div class="flex gap-2 items-center">
+          <select id="sky-tool" class="flex-1 bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm"></select>
+          <button onclick="skyRunTool()" class="px-4 py-2 rounded-md text-sm border border-ink-700 text-chalk-200">Run in MO2</button>
+        </div>
+        <p class="text-xs text-chalk-500">LOOT, Pandora, ParallaxGen, BodySlide, xEdit … run inside MO2 so they see every mod.</p>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Display</div>
+        <p id="sky-display" class="text-xs text-chalk-400"></p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="skyDisplay('borderless', screen.width, screen.height)" class="btn-primary px-3 py-2 rounded-md text-sm">Borderless fullscreen</button>
+          <button onclick="skyDisplay('fullscreen', screen.width, screen.height)" class="px-3 py-2 rounded-md text-sm border border-ink-700 text-chalk-200">Exclusive fullscreen</button>
+          <button onclick="skyDisplay('windowed', 1280, 720)" class="px-3 py-2 rounded-md text-sm border border-ink-700 text-chalk-200">1280×720 window (Lossless Scaling)</button>
+        </div>
+        <div class="flex gap-2 items-center text-sm">
+          <input id="sky-w" type="number" placeholder="width" class="w-24 bg-ink-950 border border-ink-700 rounded-md px-2 py-1">
+          <span class="text-chalk-500">×</span>
+          <input id="sky-h" type="number" placeholder="height" class="w-24 bg-ink-950 border border-ink-700 rounded-md px-2 py-1">
+          <select id="sky-mode" class="bg-ink-950 border border-ink-700 rounded-md px-2 py-1"><option value="borderless">borderless</option><option value="fullscreen">fullscreen</option><option value="windowed">windowed</option></select>
+          <button onclick="skyDisplay($('sky-mode').value, $('sky-w').value, $('sky-h').value)" class="px-3 py-1 rounded-md border border-ink-700 text-chalk-200">Apply</button>
+        </div>
+        <p class="text-xs text-chalk-500">Writes the profile's skyrimprefs.ini and SSE Display Tweaks' _Custom ini together; backups are kept.</p>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">ENB &amp; ReShade</div>
+        <div id="sky-inj" class="space-y-2 text-sm"></div>
+        <p class="text-xs text-chalk-500">Switches rename the DLL in the mod's root folder and Root Builder's copy in the game folder (a disabled mod's copy would keep loading). Close the game first.</p>
+      </div>
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">BodySlide batch build</div>
+        <div class="flex gap-2">
+          <select id="bs-preset" class="flex-1 bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm"></select>
+          <button onclick="bsBuild()" class="btn-primary px-4 py-2 rounded-md text-sm">Build groups</button>
+        </div>
+        <input id="bs-filter" oninput="bsFilter()" placeholder="filter groups…" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-1 text-sm">
+        <div id="bs-groups" class="max-h-48 overflow-auto text-sm space-y-1"></div>
+        <p class="text-xs text-chalk-500">Close MO2 first. The build runs inside MO2; outfits with [brackets] in their names, groups the preset does not list, and sets that fail on the first pass are all handled. Progress shows in the Download tab's log.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS TAB ============================================= -->
+  <div id="tab-settings" class="tab-content hidden">
+    <span class="eyebrow">Settings</span>
+    <h2 class="text-2xl font-bold text-chalk-50 mt-1 mb-6">Configuration</h2>
+
+    <div class="max-w-2xl space-y-6">
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5">
+        <label class="block">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium text-chalk-200">Nexus API key</span>
+            <a href="https://www.nexusmods.com/users/myaccount?tab=api" target="_blank" class="text-xs text-accent hover:underline">Get one — free</a>
+          </div>
+          <input type="password" id="set-api-key" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono focus:border-accent focus:shadow-glow" placeholder="nscVNP…">
+          <p class="text-xs text-chalk-500 mt-2">Required for mod metadata (downloads, endorsements, author). Without it, the scorer can't rank candidates and falls back to top-1 search result.</p>
+        </label>
+      </div>
+
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5">
+        <label class="block">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium text-chalk-200">Gemini API key <span class="text-chalk-500 font-normal">(optional)</span></span>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-xs text-accent hover:underline">Get one — free tier</a>
+          </div>
+          <input type="password" id="set-gemini-key" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono focus:border-accent focus:shadow-glow" placeholder="AIza…">
+          <p class="text-xs text-chalk-500 mt-2">When the heuristic / LTR scorer is not confident, Gemini Flash-Lite is asked to choose among the top candidates. Skipped silently if blank.</p>
+        </label>
+      </div>
+
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Local semantic ranking</div>
+        <p class="text-xs text-chalk-500">Runs on your CPU using a local ONNX model. Preparing downloads about 90 MB once; queries stay on this PC.</p>
+        <button id="semantic-prepare" onclick="prepareSemantic()" class="btn-ghost px-3 py-2 rounded-md text-xs">Prepare local model</button>
+        <p id="semantic-status" role="status" class="text-xs text-chalk-400"></p>
+      </div>
+
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-4">
+        <div class="eyebrow">Skyrim install</div>
+        <label class="block">
+          <span class="text-xs text-chalk-400 block mb-1">Downloads folder</span>
+          <input type="text" id="set-downloads" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono focus:border-accent focus:shadow-glow">
+        </label>
+        <label class="block">
+          <span class="text-xs text-chalk-400 block mb-1">MO2 mods folder</span>
+          <input type="text" id="set-mods" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono focus:border-accent focus:shadow-glow">
+        </label>
+        <label class="block">
+          <span class="text-xs text-chalk-400 block mb-1">MO2 profile modlist.txt path</span>
+          <input type="text" id="set-modlist" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono">
+        </label>
+        <label class="block">
+          <span class="text-xs text-chalk-400 block mb-1">7-Zip executable (optional, auto-detected)</span>
+          <input type="text" id="set-sevenzip" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono">
+        </label>
+        <label class="block">
+          <span class="text-xs text-chalk-400 block mb-1">nxmhandler.log path</span>
+          <input type="text" id="set-nxmlog" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono focus:border-accent focus:shadow-glow">
+        </label>
+      </div>
+
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-4">
+        <div class="eyebrow">Disambiguation tuning</div>
+        <div class="grid grid-cols-2 gap-4">
+          <label>
+            <span class="text-xs text-chalk-400 block mb-1">Candidates per name</span>
+            <input type="number" id="set-candidates" min="3" max="10" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm">
+          </label>
+          <label>
+            <span class="text-xs text-chalk-400 block mb-1">Delay between downloads (s)</span>
+            <input type="number" id="set-delay" min="1" max="30" step="0.5" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm">
+          </label>
+          <label>
+            <span class="text-xs text-chalk-400 block mb-1">Auto-pick score threshold</span>
+            <input type="number" id="set-auto" min="0.5" max="1" step="0.05" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm">
+          </label>
+          <label>
+            <span class="text-xs text-chalk-400 block mb-1">Top-1 / top-2 ratio threshold</span>
+            <input type="number" id="set-ratio" min="1.0" max="3" step="0.05" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm">
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Requirements</div>
+        <label>
+          <span class="text-xs text-chalk-400 block mb-1">Mods a page lists as required</span>
+          <select id="set-reqs" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm">
+            <option value="add">Download missing ones before the mod that needs them</option>
+            <option value="warn">Only list what is missing</option>
+            <option value="off">Don't check</option>
+          </select>
+        </label>
+        <p class="text-xs text-chalk-500">Optional requirements are listed, never downloaded. Requirements hosted off Nexus (LoversLab, Patreon) are listed with their link.</p>
+        <label class="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" id="set-colopt" class="w-4 h-4 accent-emerald-500">
+          <span class="text-sm text-chalk-200">Collection links: include the collection's optional files too</span>
+        </label>
+      </div>
+
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-3">
+        <div class="eyebrow">Group pages</div>
+        <label>
+          <span class="text-xs text-chalk-400 block mb-1">Mod pages that collect many patches as separate files (ids or URLs)</span>
+          <textarea id="set-groups" rows="2" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono"></textarea>
+        </label>
+        <p class="text-xs text-chalk-500">A name that matches no mod is looked for among the files of these pages. Archived files are offered in Review, never downloaded on their own.</p>
+      </div>
+
+      <div class="bg-ink-900 border border-ink-700 rounded-xl p-5 space-y-4">
+        <div class="eyebrow">Browser</div>
+        <div class="grid grid-cols-2 gap-4">
+          <label>
+            <span class="text-xs text-chalk-400 block mb-1">Browser to drive</span>
+            <select id="set-browser" onchange="browserChanged()" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm">
+              <option value="builtin">Built-in (sign in inside Tamriel)</option>
+              <option value="edge">Microsoft Edge</option>
+              <option value="chrome">Google Chrome</option>
+            </select>
+          </label>
+          <label id="browser-port-box">
+            <span class="text-xs text-chalk-400 block mb-1">Remote-debug port</span>
+            <input type="number" id="set-edgeport" min="1024" max="65535" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm">
+          </label>
+        </div>
+        <label class="flex items-center gap-3 cursor-pointer" id="browser-auto-box">
+          <input type="checkbox" id="set-autoedge" class="w-4 h-4 accent-emerald-500">
+          <span class="text-sm text-chalk-200">Launch the browser automatically when a download starts</span>
+        </label>
+        <label id="edge-path-box">
+          <span class="text-xs text-chalk-400 block mb-1">msedge.exe path (optional)</span>
+          <input type="text" id="set-edgepath" placeholder="auto-detected" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono">
+        </label>
+        <label id="chrome-path-box">
+          <span class="text-xs text-chalk-400 block mb-1">chrome.exe path (optional)</span>
+          <input type="text" id="set-chromepath" placeholder="auto-detected" class="w-full bg-ink-950 border border-ink-700 rounded-md px-3 py-2 text-sm font-mono">
+        </label>
+        <p class="text-xs text-chalk-500" id="browser-note"></p>
+        <button id="nexus-signin" onclick="openNexusWindow()" class="btn-ghost px-4 py-2 rounded-md text-sm">Open the Nexus window to sign in</button>
+      </div>
+
+      <button onclick="saveSettings()" class="btn-primary px-6 py-2.5 rounded-md text-sm font-semibold">Save settings</button>
+      <span id="settings-saved" class="ml-3 text-sm text-accent hidden">Saved ✓</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- RESULTS (opened from the Done / Failed / Skipped counters) ====== -->
+<div id="results-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-8" onclick="if (event.target === this) closeResults()">
+  <div class="bg-ink-900 border border-ink-700 rounded-xl w-full max-w-2xl max-h-[80vh] flex flex-col" role="dialog" aria-modal="true" aria-labelledby="results-title">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-ink-800">
+      <div>
+        <span class="eyebrow">This run</span>
+        <h2 id="results-title" class="text-lg font-bold text-chalk-50 mt-0.5"></h2>
+      </div>
+      <div class="flex gap-2">
+        <button id="results-copy" onclick="copyResults()" class="btn-ghost px-3 py-1.5 rounded-md text-xs font-medium">Copy names</button>
+        <button onclick="closeResults()" class="btn-ghost px-3 py-1.5 rounded-md text-xs font-medium">Close</button>
+      </div>
+    </div>
+    <div id="results-list" class="overflow-y-auto px-5 py-3 text-sm"></div>
+  </div>
+</div>
+
+<script>
+  const api = () => window.pywebview && window.pywebview.api;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'k' : String(n);
+  const fmtDate = ts => { if (!ts) return '—'; const days = Math.floor((Date.now()/1000-ts)/86400); return days < 365 ? `${days}d ago` : `${Math.floor(days/365)}y ago`; };
+
+  function showTab(name) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    $('tab-' + name).classList.remove('hidden');
+    document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
+    if (name === 'review') refreshReview();
+    if (name === 'settings') loadSettings();
+    if (name === 'install') refreshInstalls();
+    if (name === 'skyrim') refreshSkyrim();
+  }
+
+  $('input').addEventListener('input', () => {
+    api()?.preview($('input').value).then(r => {
+      $('counter').textContent = r.total ? `${r.total} mods · ${r.need_search} need search` : '';
+    });
+  });
+
+  const dz = $('dropzone');
+  ['dragenter','dragover'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.add('drop-active'); }));
+  ['dragleave','drop'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.remove('drop-active'); }));
+  dz.addEventListener('drop', ev => {
+    const f = ev.dataTransfer.files[0];
+    if (!f || !f.name.endsWith('.txt')) return;
+    const r = new FileReader();
+    r.onload = e => { $('input').value = e.target.result; $('input').dispatchEvent(new Event('input')); };
+    r.readAsText(f);
+  });
+
+  async function openFile()      { const t = await api().open_file(); if (t !== null) { $('input').value = t; $('input').dispatchEvent(new Event('input')); } }
+  function   clearInput()        { $('input').value = ''; $('counter').textContent = ''; }
+  function   clearLog()          { $('log').innerHTML = ''; }
+  async function resetProgress() { if (confirm('Wipe download state, name cache and Nexus metadata cache?')) { await api().reset_progress(); log('Cache reset.', 'warn'); } }
+  async function startDownload() {
+    const text = $('input').value.trim();
+    if (!text) { log('Paste a mod list first.', 'warn'); return; }
+    $('btn-start').disabled = true; $('btn-stop').disabled = false;
+    await api().start_download(text, $('opt-installed').checked, $('opt-downloaded').checked);
+  }
+  async function stopDownload() { await api().stop_download(); log('Stop requested.', 'warn'); }
+
+  // ---- Review ----
+  async function refreshReview() {
+    const queue = await api().get_review_queue();
+    const list = $('review-list');
+    if (!queue || !queue.length) {
+      list.innerHTML = `<div class="text-center text-chalk-500 text-sm py-16 border border-dashed border-ink-700 rounded-xl">Nothing to review.</div>`;
+      updateReviewBadge(0);
+      return;
+    }
+    list.innerHTML = queue.map(item => renderReviewItem(item)).join('');
+    updateReviewBadge(queue.length);
+  }
+
+  function renderReviewItem(item) {
+    const cands = item.candidates.map(c => `
+      <div class="candidate flex gap-3 p-3 rounded-lg border border-ink-700 mb-2" data-id="${c.mod_id}" data-file="${c.file_id || ''}" onclick="selectCandidate(this)">
+        ${c.picture_url ? `<img src="${esc(c.picture_url)}" class="w-20 h-14 object-cover rounded-md shrink-0" loading="lazy">` : `<div class="w-20 h-14 bg-ink-800 rounded-md shrink-0"></div>`}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-baseline justify-between gap-2">
+            <div class="font-medium text-chalk-50 text-sm truncate">${esc(c.name)}</div>
+            <div class="text-xs text-chalk-500 shrink-0">#${c.mod_id}${c.score == null ? '' : ` · ${c.file_id ? 'match' : 'score'} ${c.score}`}</div>
+          </div>
+          ${c.file_id ? `<div class="text-xs text-chalk-500 mt-0.5">
+            <span class="${c.archived ? 'text-red-300' : 'text-amber-300'}">${esc(c.category || 'extra')} file</span>
+            of <span class="text-chalk-400">${esc(c.parent)}</span>
+            ${c.version ? `· v${esc(c.version)}` : ''}
+            ${c.size_mb ? `· ${c.size_mb >= 1024 ? (c.size_mb / 1024).toFixed(1) + ' GB' : c.size_mb + ' MB'}` : ''}
+            ${c.archived ? '· withdrawn by its author, may be outdated' : ''}
+          </div>` : `<div class="text-xs text-chalk-500 mt-0.5">
+            ${c.current ? '<span class="text-amber-300">current download of this page</span> · ' : ''}
+            by <span class="text-chalk-400">${esc(c.author || '—')}</span>
+            · <span class="text-chalk-400">${fmt(c.downloads||0)}</span> dl
+            · <span class="text-chalk-400">${fmt(c.endorsements||0)}</span> end
+            · updated ${fmtDate(c.updated)}
+          </div>`}
+          <div class="text-xs text-chalk-600 mt-1 line-clamp-2">${esc(c.summary || '')}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const queryAttr = esc(item.query);
+    return `
+      <div class="review-card bg-ink-900 border border-ink-700 rounded-xl p-5" data-query="${queryAttr}">
+        <div class="flex items-baseline justify-between mb-3">
+          <div>
+            <div class="text-base font-semibold text-chalk-50">${esc(item.query)}</div>
+            <div class="text-xs text-chalk-500 mt-0.5">
+              section: <span class="text-chalk-400">${esc(item.section)}</span>
+              ${item.author ? `· hinted author: <span class="text-chalk-400">${esc(item.author)}</span>` : ''}
+              ${item.attempt > 1 ? '· <span class="text-amber-300">second look — last chance before it is marked failed</span>' : ''}
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="confirmReview(this)" data-query="${queryAttr}" class="btn-primary px-3 py-1.5 rounded-md text-xs font-semibold">Confirm pick</button>
+            <button onclick="skipReview(this)" data-query="${queryAttr}" class="btn-ghost px-3 py-1.5 rounded-md text-xs">Skip</button>
+            <button onclick="rejectReview(this)" data-query="${queryAttr}" class="btn-ghost px-3 py-1.5 rounded-md text-xs" title="Look again in the group pages and the rest of the list; fails the mod if nothing turns up">None of these</button>
+          </div>
+        </div>
+        ${cands}
+      </div>
+    `;
+  }
+
+  function selectCandidate(el) {
+    const card = el.closest('.review-card');
+    card.querySelectorAll('.candidate').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    card.dataset.pickedId = el.dataset.id;
+    card.dataset.pickedFile = el.dataset.file;
+  }
+
+  // The chosen candidate of a review card (the first one unless another was clicked).
+  function pickOf(card) {
+    const first = card.querySelector('.candidate');
+    const id = card.dataset.pickedId || first?.dataset.id;
+    const file = card.dataset.pickedId ? card.dataset.pickedFile : first?.dataset.file;
+    return id ? [parseInt(id), file ? parseInt(file) : null] : null;
+  }
+
+  async function confirmReview(btn) {
+    const query = btn.dataset.query;
+    const card = btn.closest('.review-card');
+    const pick = pickOf(card);
+    if (!pick) return;
+    await api().confirm_pick(query, ...pick);
+    card.remove();
+    afterReviewChange();
+  }
+
+  async function skipReview(btn) {
+    const query = btn.dataset.query;
+    const card = btn.closest('.review-card');
+    await api().skip_review(query);
+    card.remove();
+    afterReviewChange();
+  }
+
+  async function rejectReview(btn) {
+    btn.disabled = true;
+    await api().reject_review(btn.dataset.query);
+    refreshReview();
+  }
+
+  async function confirmAllTop() {
+    if (!confirm('Auto-pick the top-scored candidate for every remaining ambiguous match?')) return;
+    const cards = document.querySelectorAll('.review-card');
+    for (const card of cards) {
+      const query = card.dataset.query;
+      const top = card.querySelector('.candidate');
+      if (top) await api().confirm_pick(query, parseInt(top.dataset.id), top.dataset.file ? parseInt(top.dataset.file) : null);
+    }
+    refreshReview();
+  }
+
+  function afterReviewChange() {
+    const remaining = document.querySelectorAll('.review-card').length;
+    updateReviewBadge(remaining);
+    if (!remaining) refreshReview();
+  }
+
+  function updateReviewBadge(n) {
+    const b = $('review-badge');
+    if (n > 0) { b.textContent = n; b.classList.remove('hidden'); }
+    else b.classList.add('hidden');
+  }
+
+  // ---- Results ----
+  const RESULT_TITLES = { done: 'Downloaded', failed: 'Failed or not found', skipped: 'Skipped' };
+  let shownResults = [];
+  async function showResults(kind) {
+    const results = await api()?.get_results();
+    shownResults = (results && results[kind]) || [];
+    $('results-title').textContent = `${RESULT_TITLES[kind]} · ${shownResults.length}`;
+    $('results-copy').textContent = 'Copy names';
+    $('results-list').innerHTML = shownResults.length
+      ? shownResults.map(r => `<div class="py-2 border-b border-ink-800 last:border-0">
+          <div class="text-chalk-200 break-words">${esc(r.name)}</div>
+          ${r.detail ? `<div class="text-xs text-chalk-500 mt-0.5 break-words">${esc(r.detail)}</div>` : ''}
+        </div>`).join('')
+      : `<div class="text-center text-chalk-500 py-10">Nothing here yet.</div>`;
+    $('results-modal').classList.remove('hidden');
+  }
+  function closeResults() { $('results-modal').classList.add('hidden'); }
+  async function copyResults() {
+    // One name per line: ready to paste back into the mod list for another go.
+    const text = shownResults.map(r => r.name).join('\n');
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) {
+      const t = document.createElement('textarea');
+      t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    $('results-copy').textContent = 'Copied ✓';
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeResults(); });
+
+  let installBusy = false;
+  async function refreshInstalls() {
+    if (installBusy) return;
+    installBusy = true;
+    $('install-refresh').disabled = true;
+    $('install-message').textContent = 'Inspecting downloaded archives…';
+    try {
+      const rows = await api().preview_installs();
+      $('install-prefer').value = (await api().get_settings()).fomod_prefer || '';
+      // List order first, so installing from the top follows the list.
+      const placed = row => Number.isInteger(row.order) ? row.order : Infinity;
+      rows.sort((a, b) => placed(a) - placed(b));
+      const list = $('install-list');
+      list.innerHTML = '';
+      for (const row of rows) {
+        const card = document.createElement('div');
+        card.className = 'bg-ink-900 border border-ink-700 rounded-xl p-4 flex items-center justify-between gap-4';
+        const text = document.createElement('div');
+        text.innerHTML = `<div class="text-sm text-chalk-200">${esc(row.name)}</div><div class="text-xs text-chalk-500 mt-1">${esc(row.archive)} · ${esc(row.status)}${row.section ? ' · goes under ' + esc(row.section) : ''}</div>`;
+        card.appendChild(text);
+        if (String(row.status).startsWith('ready')) {
+          const side = document.createElement('div');
+          side.className = 'flex items-center gap-2';
+          const hold = document.createElement('label');
+          hold.className = 'text-xs text-chalk-500';
+          hold.innerHTML = `<input type="checkbox" class="install-hold accent-emerald-500 mr-1" value="${esc(row.archive)}">hold`;
+          side.appendChild(hold);
+          if (String(row.status).includes('FOMOD')) {
+            const opt = document.createElement('input');
+            opt.className = 'w-56 bg-ink-950 border border-ink-700 rounded-md px-2 py-1 text-xs font-mono';
+            opt.placeholder = 'options for this archive';
+            opt.value = row.choice || '';
+            opt.onchange = () => api().set_fomod_choice(row.archive, opt.value);
+            side.appendChild(opt);
+            const peek = document.createElement('button');
+            peek.className = 'text-xs text-accent underline';
+            peek.textContent = 'preview';
+            peek.onclick = async () => {
+              const plan = await api().fomod_plan(row.archive, $('install-prefer').value);
+              $('install-message').textContent = `${row.name} would install: ${(plan.chosen || []).join('; ') || plan.status}`;
+            };
+            side.appendChild(peek);
+          }
+          card.appendChild(side);
+          const button = document.createElement('button');
+          button.className = 'btn-primary px-3 py-2 rounded-md text-xs';
+          button.textContent = 'Install';
+          button.onclick = async () => {
+            if (installBusy) return;
+            installBusy = true;
+            button.disabled = true;
+            $('install-refresh').disabled = true;
+            try {
+              const result = await api().install_archive(row.archive, $('install-enable').checked, $('install-prefer').value, $('install-remove').checked);
+              $('install-message').textContent = `${row.name}: ${result.status}` + ((result.chosen || []).length ? ` (chose ${result.chosen.join('; ')})` : '');
+              button.textContent = result.status === 'installed' ? 'Installed' : 'Retry';
+              button.disabled = result.status === 'installed';
+            } catch (error) {
+              $('install-message').textContent = String(error);
+              button.disabled = false;
+            } finally { installBusy = false; $('install-refresh').disabled = false; }
+          };
+          card.appendChild(button);
+        }
+        list.appendChild(card);
+      }
+      $('install-message').textContent = rows.length ? `${rows.length} archives inspected. Profile backups are saved beside modlist.txt.` : 'No completed archives in your Downloads folder.';
+    } catch (error) { $('install-message').textContent = String(error); }
+    finally { installBusy = false; $('install-refresh').disabled = false; }
+  }
+
+  async function installAll() {
+    const skip = [...document.querySelectorAll('.install-hold:checked')].map(e => e.value);
+    if (!confirm(`Install every ready archive in list order${skip.length ? ` (holding ${skip.length})` : ''}? Close MO2 first.`)) return;
+    const r = await api().install_all($('install-enable').checked, $('install-prefer').value, $('install-remove').checked, skip);
+    $('install-message').textContent = r.ok ? 'Installing in the background — progress is in the Download tab\'s log.' : r.error;
+  }
+
+  async function prepareSemantic() {
+    $('semantic-prepare').disabled = true;
+    $('semantic-status').textContent = 'Downloading the local model…';
+    try {
+      const status = await api().prepare_semantic();
+      $('semantic-status').textContent = status.available ? 'Local ONNX ranking is ready.' : status.error || 'Install the semantic dependencies first.';
+    } catch (error) { $('semantic-status').textContent = String(error); }
+    finally { $('semantic-prepare').disabled = false; }
+  }
+
+  // ---- Settings ----
+  async function loadSettings() {
+    const s = await api().get_settings();
+    $('set-api-key').value    = s.nexus_api_key || '';
+    $('set-gemini-key').value = s.gemini_api_key || '';
+    const semantic = await api().semantic_status();
+    $('semantic-status').textContent = semantic.available ? 'Local ONNX ranking is ready.' : 'Optional: prepare a model to add semantic relevance to ranking.';
+    $('set-downloads').value  = s.downloads_dir || '';
+    $('set-mods').value       = s.mods_dir || '';
+    $('set-modlist').value    = s.modlist_path || '';
+    $('set-sevenzip').value   = s.sevenzip_path || '';
+    $('set-nxmlog').value     = s.nxm_log || '';
+    $('set-candidates').value = s.candidate_count || 5;
+    $('set-delay').value      = s.delay_between || 4;
+    $('set-auto').value       = s.auto_pick_threshold || 0.85;
+    $('set-ratio').value      = s.ratio_threshold || 1.3;
+    $('set-autoedge').checked = s.auto_launch_edge !== false;
+    $('set-edgeport').value   = s.edge_debug_port || 9222;
+    $('set-edgepath').value   = s.edge_path || '';
+    $('set-chromepath').value = s.chrome_path || '';
+    $('set-browser').value    = ['builtin', 'edge', 'chrome'].includes(s.browser) ? s.browser : 'builtin';
+    $('set-reqs').value       = s.requirements_mode || 'add';
+    $('set-colopt').checked   = !!s.collection_optional;
+    browserChanged();
+    $('set-groups').value     = s.group_pages || '';
+  }
+
+  const BROWSER_NOTES = {
+    builtin: 'Downloads run in a Nexus window inside Tamriel (the Edge engine). Sign into Nexus there once; it stays signed in. No other browser needed.',
+    edge: 'Edge uses its own profile. Sign into Nexus once in that window; your everyday Edge stays separate.',
+    chrome: 'Chrome uses its own profile. Sign into Nexus once in that window; your everyday Chrome stays separate.',
+  };
+  function browserChanged() {
+    const b = $('set-browser').value;
+    $('browser-note').textContent = BROWSER_NOTES[b];
+    $('edge-path-box').classList.toggle('hidden', b !== 'edge');
+    $('chrome-path-box').classList.toggle('hidden', b !== 'chrome');
+    $('browser-port-box').classList.toggle('hidden', b === 'builtin');
+    $('browser-auto-box').classList.toggle('hidden', b === 'builtin');
+    $('nexus-signin').classList.toggle('hidden', b !== 'builtin');
+  }
+
+  async function openNexusWindow() { await api().open_nexus_window(); }
+
+  async function saveSettings() {
+    const updates = {
+      nexus_api_key:       $('set-api-key').value.trim(),
+      gemini_api_key:      $('set-gemini-key').value.trim(),
+      downloads_dir:       $('set-downloads').value.trim(),
+      mods_dir:            $('set-mods').value.trim(),
+      modlist_path:        $('set-modlist').value.trim(),
+      sevenzip_path:       $('set-sevenzip').value.trim(),
+      nxm_log:             $('set-nxmlog').value.trim(),
+      candidate_count:     parseInt($('set-candidates').value),
+      delay_between:       parseFloat($('set-delay').value),
+      auto_pick_threshold: parseFloat($('set-auto').value),
+      ratio_threshold:     parseFloat($('set-ratio').value),
+      auto_launch_edge:    $('set-autoedge').checked,
+      edge_debug_port:     parseInt($('set-edgeport').value) || 9222,
+      edge_path:           $('set-edgepath').value.trim(),
+      chrome_path:         $('set-chromepath').value.trim(),
+      browser:             $('set-browser').value,
+      requirements_mode:   $('set-reqs').value,
+      collection_optional: $('set-colopt').checked,
+      group_pages:         $('set-groups').value.trim(),
+    };
+    try {
+      await api().save_settings(updates);
+      $('settings-saved').textContent = 'Saved ✓';
+    } catch (error) {
+      $('settings-saved').textContent = String(error.message || error);
+    }
+    $('settings-saved').classList.remove('hidden');
+  }
+
+  async function addOpenTabs() {
+    const r = await api().open_tabs();
+    if (!r.ok) { log('Could not read browser tabs: ' + r.error, 'fail'); return; }
+    const x = r.result;
+    if (!x.rows.length) { log('No Skyrim SE mod pages are open (' + (x.sources.join(', ') || 'no browser sessions found') + ').', 'warn'); return; }
+    const box = $('input');
+    const have = box.value;
+    const fresh = x.lines.split('\n').filter(l => !have.includes(l.split(' | ')[1]));
+    box.value = (have.trim() ? have.trim() + '\n' : '') + fresh.join('\n');
+    box.dispatchEvent(new Event('input'));
+    log(`Added ${fresh.length} open Nexus page(s) from ${x.sources.join(', ')}.`, 'ok');
+  }
+
+  // ---- Tools tab ----
+  const gb = b => (b/1073741824).toFixed(2) + ' GB';
+  function toolFail(el, r) { $(el).innerHTML = `<span class="text-red-300">${esc(r.error)}</span>`; }
+  async function toolMasters() {
+    $('tool-masters').textContent = 'Checking…';
+    const r = await api().tools_check_masters();
+    if (!r.ok) return toolFail('tool-masters', r);
+    if (!r.result.length) { $('tool-masters').innerHTML = '<span class="text-accent">All masters present and in order.</span>'; return; }
+    $('tool-masters').innerHTML = r.result.map(p => {
+      const cands = (p.candidates || []).map(c =>
+        `<button class="text-accent underline mr-2" data-line="${esc(c.name + ' | https://www.nexusmods.com/skyrimspecialedition/mods/' + c.modId)}" onclick="addLine(this.dataset.line)">${esc(c.name)}</button>`).join('');
+      return `<div class="border-t border-ink-800 pt-2"><span class="font-mono">${esc(p.plugin)}</span> → <span class="font-mono text-amber-300">${esc(p.master)}</span> <span class="text-chalk-500">(${esc(p.problem)})</span>${cands ? `<div class="text-xs mt-1">Add to list: ${cands}</div>` : ''}</div>`;
+    }).join('');
+  }
+  function addLine(line) {
+    const box = $('input');
+    box.value = (box.value.trim() ? box.value.trim() + '\n' : '') + line;
+    box.dispatchEvent(new Event('input'));
+    showTab('download');
+  }
+  async function toolPerf() {
+    $('tool-diag').textContent = 'Measuring textures…';
+    const r = await api().tools_performance();
+    if (!r.ok) return toolFail('tool-diag', r);
+    const x = r.result;
+    $('tool-diag').innerHTML = `<div>Video memory: <b>${x.vram_gb || '?'} GB</b> · textures: <b>${x.textures.loose} GB</b> loose + <b>${x.textures.archives} GB</b> in archives · VRAMr ${x.vramr ? 'installed' : 'not installed'}</div>`
+      + (x.advice.length ? x.advice.map(a => `<div class="text-amber-300">${esc(a)}</div>`).join('') : '<div class="text-accent">Texture load fits this card.</div>');
+  }
+  async function toolCrash() {
+    const r = await api().tools_crash_logs();
+    if (!r.ok) return toolFail('tool-diag', r);
+    const c = r.result.latest;
+    if (!c) { $('tool-diag').innerHTML = '<span class="text-accent">No crash logs found (Crash Logger SSE writes them to My Games\\Skyrim Special Edition\\SKSE).</span>'; return; }
+    const item = x => `<span class="font-mono">${esc(x.name)}</span>${x.mod ? ` <span class="text-chalk-500">(${esc(x.mod)})</span>` : ''}`;
+    $('tool-diag').innerHTML = `<div class="text-chalk-300">${esc(c.file)}</div><div class="text-red-300">${esc(c.exception || 'no exception line')}</div>`
+      + `<div>DLLs in the call stack: ${c.dlls.map(item).join(', ') || '—'}</div>`
+      + `<div>Plugins involved: ${c.plugins.map(item).join(', ') || '—'}</div>`;
+  }
+  async function toolShadow() {
+    $('tool-shadow').textContent = 'Scanning archives…';
+    const r = await api().tools_script_shadowing();
+    if (!r.ok) return toolFail('tool-shadow', r);
+    $('tool-shadow').innerHTML = r.result.length ? r.result.map(x => `<div class="border-t border-ink-800 pt-2">
+      <span class="font-semibold">${esc(x.mod)}</span> <span class="text-chalk-500">(${esc(x.archive)})</span>:
+      ${x.scripts.slice(0, 6).map(esc).join(', ')}${x.scripts.length > 6 ? ` … +${x.scripts.length - 6}` : ''}
+      replaced by <span class="text-amber-300">${x.by.map(esc).join(', ')}</span>
+      <button data-mod="${esc(x.mod)}" onclick="toolUnshadow(this.dataset.mod)" class="ml-2 text-xs text-accent underline">Make ${esc(x.mod)}'s scripts win</button></div>`).join('')
+      : '<span class="text-accent">No archived script is overridden by a lower mod.</span>';
+  }
+  async function toolUnshadow(mod) {
+    if (!confirm(`Copy ${mod}'s archived scripts into a new mod just above it?`)) return;
+    const r = await api().tools_unshadow(mod);
+    if (!r.ok) return toolFail('tool-shadow', r);
+    await toolShadow();
+  }
+  async function toolSkse() {
+    $('tool-skse').textContent = 'Checking…';
+    const r = await api().tools_check_skse();
+    if (!r.ok) return toolFail('tool-skse', r);
+    const x = r.result;
+    if (!x.game) { $('tool-skse').innerHTML = '<span class="text-amber-300">Could not read the game version (SkyrimSE.exe).</span>'; return; }
+    $('tool-skse').innerHTML = x.problems.length
+      ? x.problems.map(p => `<div><span class="font-mono">${esc(p.dll)}</span> <span class="text-chalk-500">(${esc(p.mod)})</span>: <span class="text-amber-300">${esc(p.problem)}</span></div>`).join('')
+        + '<div class="text-xs text-chalk-500 mt-1">Update these mods, or look for an "NG" / AE version of them.</div>'
+      : `<span class="text-accent">Every SKSE plugin supports game ${esc(x.game)}.</span>`;
+  }
+  async function toolRepair() {
+    const r = await api().tools_repair_order();
+    $('tool-masters').innerHTML = r.ok ? `<span class="text-accent">${r.result.length ? 'Fixed: ' + esc(r.result.join(', ')) : 'Load order already had every master first.'}</span>` : `<span class="text-red-300">${esc(r.error)}</span>`;
+  }
+  async function toolPlace() {
+    const r = await api().tools_place_before($('tool-place').value, $('tool-anchor').value);
+    $('tool-place-msg').textContent = r.ok ? (r.result.length ? 'Updated ' + r.result.join(', ') : 'Already in place.') : r.error;
+  }
+  async function toolBackup() {
+    const r = await api().tools_backup_profile($('tool-tag').value || 'backup');
+    $('tool-backup-msg').textContent = r.ok ? 'Saved ' + r.result.join(', ') : r.error;
+  }
+  async function toolClean(dry) {
+    if (!dry && !confirm('Delete every downloaded archive that is already installed?')) return;
+    const r = await api().tools_clean_downloads(dry);
+    $('tool-backup-msg').textContent = r.ok ? `${dry ? 'Would delete' : 'Deleted'} ${r.result.archives.length} archives (${gb(r.result.bytes)}).` : r.error;
+  }
+  async function toolPrunable() {
+    const r = await api().tools_prunable();
+    if (!r.ok) return toolFail('tool-prune', r);
+    if (!r.result.length) { $('tool-prune').innerHTML = '<span class="text-accent">No disabled mods.</span>'; return; }
+    $('tool-prune').innerHTML = r.result.map(m => m.kept
+      ? `<div class="text-chalk-500"><input type="checkbox" disabled class="mr-2">${esc(m.name)} · ${gb(m.bytes)} · kept: ${esc(m.kept)}</div>`
+      : `<label class="block text-chalk-200"><input type="checkbox" class="prune-pick accent-emerald-500 mr-2" value="${esc(m.name)}">${esc(m.name)} · ${gb(m.bytes)}</label>`).join('');
+  }
+  async function toolPrune() {
+    const names = [...document.querySelectorAll('.prune-pick:checked')].map(e => e.value);
+    if (!names.length || !confirm(`Delete ${names.length} disabled mod folder(s)? This cannot be undone.`)) return;
+    const r = await api().tools_prune(names);
+    if (!r.ok) return toolFail('tool-prune', r);
+    await toolPrunable();
+  }
+
+  // ---- Skyrim tab ----
+  let bsGroups = [];
+  function skySay(r, okText) { $('sky-msg').innerHTML = r.ok ? `<span class="text-accent">${esc(okText(r.result))}</span>` : `<span class="text-red-300">${esc(r.error)}</span>`; }
+  async function refreshSkyrim() {
+    const r = await api().skyrim_status();
+    if (!r.ok) { skySay(r); return; }
+    const d = r.result.display;
+    $('sky-display').textContent = d.width ? `Now: ${d.width}×${d.height} · ${d.fullscreen ? 'exclusive fullscreen' : d.borderless ? 'borderless' : 'windowed'}${d.display_tweaks ? '' : ' · SSE Display Tweaks not found'}` : 'skyrimprefs.ini not found for this profile.';
+    $('sky-tool').innerHTML = r.result.tools.map(t => `<option>${esc(t)}</option>`).join('');
+    $('sky-inj').innerHTML = Object.entries(r.result.injectors).map(([n, st]) => st === 'absent'
+      ? `<div class="text-chalk-500">${n}: not installed</div>`
+      : `<label class="flex items-center gap-2"><input type="checkbox" ${st === 'on' ? 'checked' : ''} onchange="skyInjector('${n}', this.checked)" class="accent-emerald-500">${n} ${st === 'on' ? 'on' : 'off'}</label>`).join('');
+    $('bs-preset').innerHTML = r.result.presets.map(p => `<option>${esc(p)}</option>`).join('');
+    bsGroups = r.result.groups; bsFilter();
+  }
+  function bsFilter() {
+    const f = ($('bs-filter').value || '').toLowerCase();
+    $('bs-groups').innerHTML = bsGroups.filter(g => g.toLowerCase().includes(f)).slice(0, 300).map(g =>
+      `<label class="block"><input type="checkbox" class="bs-pick accent-emerald-500 mr-2" value="${esc(g)}">${esc(g)}</label>`).join('');
+  }
+  async function bsBuild() {
+    const groups = [...document.querySelectorAll('.bs-pick:checked')].map(e => e.value);
+    const r = await api().bodyslide_build(groups, $('bs-preset').value);
+    skySay(r, n => `BodySlide is building ${n} set(s) in MO2 — progress is in the Download tab's log.`);
+  }
+  async function skyLaunch() { skySay(await api().skyrim_launch(), t => `Started ${t} through MO2.`); }
+  async function skyRunTool() { const t = $('sky-tool').value; const r = await api().skyrim_run_tool(t); skySay(r, ok => ok ? `Started ${t} through MO2.` : `${t} is not an MO2 executable.`); }
+  async function skyDisplay(mode, w, h) { const r = await api().skyrim_set_display(mode, parseInt(w), parseInt(h)); skySay(r, x => `Display set: ${x.width}×${x.height} ${mode}.`); refreshSkyrim(); }
+  async function skyInjector(name, on) { const r = await api().skyrim_set_injector(name, on); skySay(r, x => `${name} ${on ? 'on' : 'off'} (${x.length} file(s)).`); refreshSkyrim(); }
+  // ---- Called from Python ----
+  const ICON  = { ok:'✓', fail:'✗', warn:'!', info:'·', dim:'·' };
+  const COLOR = { ok:'text-accent', fail:'text-red-300', warn:'text-amber-300', info:'text-chalk-200', dim:'text-chalk-500' };
+
+  function log(msg, tag='info') {
+    const el = $('log');
+    if (el.children.length === 1 && el.firstChild.classList?.contains('text-chalk-600')) el.innerHTML = '';
+    const line = document.createElement('div');
+    line.className = `log-line ${COLOR[tag] || 'text-chalk-200'} flex items-start gap-2`;
+    line.innerHTML = `<span class="font-bold shrink-0">${ICON[tag] || '·'}</span><span class="break-all">${esc(msg)}</span>`;
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+    while (el.children.length > 400) el.removeChild(el.firstChild);
+  }
+  function setNow(name, meta) { $('now-name').textContent = name || 'Idle'; $('now-meta').textContent = meta || ''; }
+  function setProgress(done, total) {
+    const pct = total ? Math.round(done*100/total) : 0;
+    $('progress-fill').style.width = pct + '%';
+    $('progress-label').textContent = `${done} / ${total}`;
+    $('progress-pct').textContent = pct + '%';
+  }
+  function setStats(ok, fail, skip) { $('stat-ok').textContent=ok; $('stat-fail').textContent=fail; $('stat-skip').textContent=skip; }
+  function setEdge(connected) {
+    const el = $('edge-status');
+    el.textContent = connected ? 'connected' : 'not connected';
+    el.className = connected ? 'text-sm font-medium text-accent' : 'text-sm font-medium text-chalk-500';
+  }
+  function finished() { $('btn-start').disabled = false; $('btn-stop').disabled = true; }
+  function reviewReady(n) { updateReviewBadge(n); }
+
+  window.frontend = { log, setNow, setProgress, setStats, setEdge, finished, reviewReady };
+</script>
+
+</body>
+</html>

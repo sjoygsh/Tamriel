@@ -1,0 +1,25 @@
+name: Windows verification and executable
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: python -m pip install -e ".[dev,semantic]" lightgbm numpy
+      - run: python -m pytest -q
+      - run: python -m PyInstaller --noconfirm packaging/Tamriel.spec
+      # Builds are also attached to GitHub Releases; a full artifact quota
+      # should not fail a run whose tests and build passed.
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: Tamriel-Windows-x64
+          path: dist/Tamriel.exe
+          retention-days: 7

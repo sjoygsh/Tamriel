@@ -1,0 +1,6 @@
+pywebview>=5.0
+playwright>=1.40
+rapidfuzz>=3.0
+requests>=2.28
+lz4>=4.0                # BSA (SSE) archives and Firefox session files
+# Optional: pip install -e ".[semantic]" for local ONNX ranking; .[ml] for LTR training.
