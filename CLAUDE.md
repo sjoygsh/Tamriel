@@ -19,7 +19,7 @@ when it exists (`config._frozen_data`).
 
 ```bash
 # All dev happens in a venv
-.venv/bin/python -m pytest -q            # full suite: 287 passed, no network/browser
+.venv/bin/python -m pytest -q            # full suite: 295 passed, no network/browser
 .venv/bin/python -m pytest tests/test_scorer.py -q      # one file
 .venv/bin/python -m pytest -k "tiebreaker" -q           # by keyword
 
@@ -117,6 +117,9 @@ All-in-one modding modules (added 2026-11-27, from building a 1,600-mod list):
   Tweaks _Custom ini), ENB/ReShade switches (mod root + Root Builder's game-folder
   copy), MO2 executables via `moshortcut://`, game launch.
 - `bodyslide.py` — BodySlide batch build through an MO2 executable it registers.
+- `report.py` — the Activity panel's "copy report" text (setup, failures by
+  stage, recent log), scrubbed of user names/folders/keys/nxm links; the bug
+  form takes it and `scripts/issue_stats.py` counts failures across issues.
 
 ## Hard-won fixes — do not regress
 

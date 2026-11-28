@@ -6,6 +6,7 @@ Orchestrates: parse → resolve names → score → (queue ambiguous for user) �
 download via browser.
 """
 import asyncio
+import collections
 import json
 import threading
 from dataclasses import replace
@@ -14,7 +15,7 @@ from typing import List, Optional
 
 import webview
 
-from . import config, persistence, parser, search, scorer, nexus_api, downloader, tiebreaker, edge, browser, installer, semantic, mo2tools, requirements, skyrim, bodyslide, skse, tabs, diagnose, nexus_collections
+from . import config, persistence, parser, search, scorer, nexus_api, downloader, tiebreaker, edge, browser, installer, semantic, mo2tools, requirements, skyrim, bodyslide, skse, tabs, diagnose, nexus_collections, report
 from .parser import ParsedEntry
 
 # A line names one of a mod's extra files when that file explains it at least
@@ -82,6 +83,8 @@ class Api:
         self._results = {"done": [], "failed": [], "skipped": []}
         self._files_cache: dict = {}        # mod_id -> files, for the current run
         self._listed: list = []             # entries the current run's list resolved to
+        # (tag, message) of recent Activity lines, for the "Copy report" text.
+        self._history: collections.deque = collections.deque(maxlen=400)
 
     # ----- Frontend helpers ------------------------------------------------
     def _js(self, code: str):
@@ -96,6 +99,7 @@ class Api:
         return json.dumps(str(s)).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
     def log(self, msg, tag="info"):
+        self._history.append((str(tag), str(msg)))
         self._js(f"window.frontend.log({self._esc(msg)}, {self._esc(tag)})")
 
     def set_now(self, name, meta=""):
@@ -113,8 +117,9 @@ class Api:
     def finished(self):
         self._js("window.frontend.finished()")
 
-    def _record(self, kind: str, name: str, detail: str = ""):
-        self._results[kind].append({"name": name, "detail": detail})
+    def _record(self, kind: str, name: str, detail: str = "", stage: str = ""):
+        """`stage` (a report.STAGES name) says where a failure happened."""
+        self._results[kind].append({"name": name, "detail": detail, **({"stage": stage} if stage else {})})
         self.set_stats(*(len(self._results[k]) for k in ("done", "failed", "skipped")))
 
     def review_ready(self, count: int):
@@ -360,6 +365,16 @@ class Api:
     def get_review_queue(self):
         return list(self._review_queue.values())
 
+    def copy_report(self):
+        """Text for a bug report: setup, this run's failures, recent Activity.
+
+        Scrubbed of user names, folders, keys and links; the UI copies it.
+        Nothing is sent anywhere."""
+        try:
+            return {"ok": True, "result": report.build(self._results, list(self._history), len(self._listed))}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
     def get_results(self):
         """{done, failed, skipped}: lists of {name, detail} for the current run."""
         return {kind: list(items) for kind, items in self._results.items()}
@@ -431,7 +446,7 @@ class Api:
                 self.log(f"Looked again for: {entry.name} — {len(files[:6])} more possible file(s) in Review", "warn")
                 return "review"
         self.log(f"Failed: {entry.name} (nothing in Review was right)", "fail")
-        self._record("failed", entry.name, "no candidate was right")
+        self._record("failed", entry.name, "no candidate was right", "match")
         return "failed"
 
     def start_download(self, text, skip_installed=True, skip_downloaded=True):
@@ -739,7 +754,7 @@ class Api:
 
         def failed(reason: str, message: str):
             self.log(f"{message}: {name}", "fail")
-            self._record("failed", name, reason)
+            self._record("failed", name, reason, "download")
             state.setdefault("failed", []).append({"id": str(mid), "name": name})
             persistence.save_state(state)
             return False
@@ -1036,7 +1051,7 @@ class Api:
             cache[key] = None
             persistence.save_name_cache(cache)
             self.log(f"Not found: {entry.name}", "warn")
-            self._record("failed", entry.name, "not found on Nexus")
+            self._record("failed", entry.name, "not found on Nexus", "search")
             return
 
         if scored and not found:

@@ -293,7 +293,7 @@ pip install lightgbm numpy   # for the end-to-end training test
 .venv/bin/python -m pytest -q  # no network or browser required
 ```
 
-The suite (287 tests) covers the parser, scorer (incl. LTR fallback),
+The suite (295 tests) covers the parser, scorer (incl. LTR fallback),
 persistence, Nexus file selection + cache, the Gemini tiebreaker (mocked HTTP),
 browser launch and the built-in window, requirements, collections, the MO2
 installer and tools, BSA reading, SKSE plugin parsing, BodySlide, the Skyrim
@@ -330,8 +330,11 @@ Being considered: a mode where you click each download yourself.
 - **Free accounts download one file at a time.** That is Nexus's rule;
   Tamriel waits for each file before starting the next.
 
-Still stuck? [Open an issue](https://github.com/sjoygsh/Tamriel/issues/new/choose)
-with the lines from the Download tab's **Activity** panel.
+Still stuck? Click **copy report** above the Download tab's **Activity** panel
+and paste it into [a new issue](https://github.com/sjoygsh/Tamriel/issues/new/choose).
+The report holds your Tamriel, Windows, MO2 and game versions, the run's failed
+mods and where each failed, and the recent Activity. Your user name, folders,
+API key and nxm:// links are removed first, and nothing is sent unless you paste it.
 
 ## Contributing
 

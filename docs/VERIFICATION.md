@@ -5,7 +5,7 @@ setup (about 1,600 mods), beyond the automated test suite.
 
 ## Automated tests
 
-287 tests pass on Windows (GitHub Actions, every push) and macOS. They need no
+295 tests pass on Windows (GitHub Actions, every push) and macOS. They need no
 network or browser: parser, scorer (incl. the LTR fallback), persistence, Nexus
 file selection and cache, the Gemini tiebreaker (mocked HTTP), browser launch
 and the built-in window, requirements, collections, the MO2 installer and

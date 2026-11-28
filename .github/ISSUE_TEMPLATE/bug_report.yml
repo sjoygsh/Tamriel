@@ -2,28 +2,46 @@ name: Bug report
 description: Something in Tamriel does not work as it should
 labels: [bug]
 body:
-  - type: input
-    id: version
+  - type: markdown
     attributes:
-      label: Tamriel version
-      description: From the release you downloaded, e.g. 1.0.0 — or "source" and the commit.
+      value: |
+        Easiest way: in Tamriel's Download tab, click **copy report** above the Activity panel and paste it below.
+        It holds your setup, the run's failures and the recent Activity, with your user name, folders, API key and nxm:// links removed.
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Failed at
+      description: The step where it went wrong.
+      options:
+        - list (reading my mod list)
+        - search (a mod was not found)
+        - match (the wrong mod or file was picked)
+        - requirements
+        - download
+        - install
+        - other (app start, sign-in, Tools, Skyrim tab, ...)
     validations:
       required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Tamriel report
+      description: Paste what "copy report" copied. Check it before posting.
+      render: text
   - type: textarea
     id: what
     attributes:
       label: What happened, and what did you expect?
-      description: Steps to reproduce help a lot. Include the mod list lines involved.
+      description: The mod list lines involved help a lot.
     validations:
       required: true
-  - type: textarea
-    id: log
-    attributes:
-      label: Activity log
-      description: The relevant lines from the Download tab's Activity panel. Do not paste API keys or nxm:// links.
-      render: text
   - type: input
-    id: setup
+    id: account
     attributes:
-      label: Setup
-      description: Windows version, MO2 version, browser setting (built-in / Edge / Chrome), free or Premium account.
+      label: Nexus account
+      description: Free or Premium.
+  - type: input
+    id: version
+    attributes:
+      label: Tamriel version
+      description: Only if you did not paste a report — from the release, e.g. 1.0.1, or "source" and the commit.

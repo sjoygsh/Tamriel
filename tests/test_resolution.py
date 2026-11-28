@@ -155,7 +155,7 @@ def test_nothing_related_is_reported_as_not_found(nexus):
     api, resolved = _resolve("Completely Unknown Thing Nobody Made")
     assert resolved == {} and not api._review_queue
     assert api.get_results()["failed"] == [
-        {"name": "Completely Unknown Thing Nobody Made", "detail": "not found on Nexus"}]
+        {"name": "Completely Unknown Thing Nobody Made", "detail": "not found on Nexus", "stage": "search"}]
 
 
 def _candidate_ids(line):
@@ -314,7 +314,7 @@ def test_none_of_these_looks_wider_once_then_fails(groups):
     assert api.get_results()["failed"] == []
     assert api.reject_review(line) == "failed"
     assert not api._review_queue
-    assert api.get_results()["failed"] == [{"name": line, "detail": "no candidate was right"}]
+    assert api.get_results()["failed"] == [{"name": line, "detail": "no candidate was right", "stage": "match"}]
 
     # With nothing new to show, the first rejection already fails it.
     api._review_queue["zzz"] = {"query": "zzz", "section": "Fixes", "candidates": []}

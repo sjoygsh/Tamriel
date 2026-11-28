@@ -183,7 +183,11 @@
     <section class="mt-8">
       <div class="flex items-center justify-between mb-3">
         <span class="eyebrow">Activity</span>
-        <button onclick="clearLog()" class="text-xs text-chalk-500 hover:text-chalk-200">clear</button>
+        <div class="flex items-center gap-4">
+          <a id="report-issue" href="https://github.com/sjoygsh/Tamriel/issues/new?template=bug_report.yml" target="_blank" class="hidden text-xs text-accent hover:underline">Report copied · open an issue →</a>
+          <button id="report-copy" onclick="copyReport()" title="Copy your setup, this run's failures and the recent Activity, with user names, folders and keys removed. Nothing is sent." class="text-xs text-chalk-500 hover:text-chalk-200">copy report</button>
+          <button onclick="clearLog()" class="text-xs text-chalk-500 hover:text-chalk-200">clear</button>
+        </div>
       </div>
       <div id="log" class="bg-ink-900 border border-ink-700 rounded-xl p-4 h-[260px] overflow-y-auto font-mono text-[12px] leading-relaxed space-y-0.5">
         <div class="text-chalk-600">Waiting for actions…</div>
@@ -700,15 +704,26 @@
     $('results-modal').classList.remove('hidden');
   }
   function closeResults() { $('results-modal').classList.add('hidden'); }
-  async function copyResults() {
-    // One name per line: ready to paste back into the mod list for another go.
-    const text = shownResults.map(r => r.name).join('\n');
+  async function copyText(text) {
     try { await navigator.clipboard.writeText(text); }
     catch (e) {
       const t = document.createElement('textarea');
       t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
     }
+  }
+  async function copyResults() {
+    // One name per line: ready to paste back into the mod list for another go.
+    await copyText(shownResults.map(r => r.name).join('\n'));
     $('results-copy').textContent = 'Copied ✓';
+  }
+  async function copyReport() {
+    // Setup + failures + recent Activity, scrubbed in Python; pasted into a GitHub issue.
+    const r = await api()?.copy_report();
+    if (!r || !r.ok) { log(`Could not build the report: ${r ? r.error : 'app not ready'}`, 'fail'); return; }
+    await copyText(r.result);   // the issue form shows it as a code block
+    $('report-copy').textContent = 'copied ✓';
+    $('report-issue').classList.remove('hidden');
+    setTimeout(() => { $('report-copy').textContent = 'copy report'; }, 4000);
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeResults(); });
 

@@ -17,6 +17,13 @@ On Windows, `launch_app.bat` starts the app from source and `build_windows.bat`
 builds `dist\Tamriel.exe`. GitHub Actions runs the tests and builds the exe on
 every push and pull request.
 
+## Where it fails most
+
+Bug reports carry a "Failed at" answer and, usually, the app's **copy report**
+text. `python scripts/issue_stats.py` (needs the `gh` CLI) counts them across
+all issues: by stage, by reason, by mod and by setup. Start with whatever tops
+that list.
+
 ## Ground rules
 
 - Read [`CLAUDE.md`](CLAUDE.md) first: it maps the code and lists the
