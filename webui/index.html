@@ -515,7 +515,7 @@
 </div>
 
 <script>
-  const api = () => window.pywebview && window.pywebview.api;
+  const api = () => window.tamriel;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'k' : String(n);
@@ -717,7 +717,7 @@
     $('results-copy').textContent = 'Copied ✓';
   }
   async function copyReport() {
-    // Setup + failures + recent Activity, scrubbed in Python; pasted into a GitHub issue.
+    // Setup + failures + recent Activity, scrubbed by the app; pasted into a GitHub issue.
     const r = await api()?.copy_report();
     if (!r || !r.ok) { log(`Could not build the report: ${r ? r.error : 'app not ready'}`, 'fail'); return; }
     await copyText(r.result);   // the issue form shows it as a code block
@@ -1031,7 +1031,7 @@
   async function skyRunTool() { const t = $('sky-tool').value; const r = await api().skyrim_run_tool(t); skySay(r, ok => ok ? `Started ${t} through MO2.` : `${t} is not an MO2 executable.`); }
   async function skyDisplay(mode, w, h) { const r = await api().skyrim_set_display(mode, parseInt(w), parseInt(h)); skySay(r, x => `Display set: ${x.width}×${x.height} ${mode}.`); refreshSkyrim(); }
   async function skyInjector(name, on) { const r = await api().skyrim_set_injector(name, on); skySay(r, x => `${name} ${on ? 'on' : 'off'} (${x.length} file(s)).`); refreshSkyrim(); }
-  // ---- Called from Python ----
+  // ---- Called by the app ----
   const ICON  = { ok:'✓', fail:'✗', warn:'!', info:'·', dim:'·' };
   const COLOR = { ok:'text-accent', fail:'text-red-300', warn:'text-amber-300', info:'text-chalk-200', dim:'text-chalk-500' };
 

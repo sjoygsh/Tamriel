@@ -24,9 +24,12 @@ the load order healthy.
   · <a href="https://github.com/sjoygsh/Tamriel/issues">Report a problem</a>
 </p>
 
-> **Status:** 1.0. Verified on Windows end to end: sign-in inside the app →
-> Slow download → MO2 archive, installs, BodySlide batch builds and the Skyrim
-> tools. See [verification](docs/VERIFICATION.md).
+> **Status:** the latest release is 1.0.1, verified on Windows end to end:
+> sign-in inside the app → Slow download → MO2 archive, installs, BodySlide
+> batch builds and the Skyrim tools. The code here is its successor, 2.0,
+> rewritten from Python to Rust and not yet released: it passes its tests on
+> Windows but has not been through that full check. See
+> [verification](docs/VERIFICATION.md).
 
 > [!WARNING]
 > **Use at your own risk.** Tamriel presses Nexus's *Slow download* button for
@@ -116,18 +119,16 @@ Nexus.
 
 ## Run from source
 
+Install [Rust](https://rustup.rs/) (on Windows with the Visual Studio C++ build
+tools it asks for), then:
+
 ```powershell
-# 1. Install deps
-py -3 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-
-# 2. Get a Nexus API key (free): https://www.nexusmods.com/users/myaccount?tab=api
-#    Paste it into the app's Settings panel, OR set:
-$env:NEXUS_API_KEY = "..."
-
-# 3. Launch the app
-.\launch_app.bat
+cargo run                    # the app, with its data in the project's data folder
+cargo build --release        # target\release\tamriel.exe and tamriel-cli.exe
 ```
+
+Paste your free [Nexus API key](https://www.nexusmods.com/users/myaccount?tab=api)
+into Settings, or set `NEXUS_API_KEY`.
 
 ### Signing in to Nexus
 
@@ -191,8 +192,8 @@ MO2 (or run LOOT) before playing.
 The command line uses the same implementation:
 
 ```powershell
-.venv\Scripts\python mo2_installer.py --dry-run
-.venv\Scripts\python mo2_installer.py --archive "MyMod-123-1.zip"
+tamriel-cli install --dry-run
+tamriel-cli install --archive "MyMod-123-1.zip"
 ```
 
 ## Local semantic ranking (optional)
@@ -201,104 +202,64 @@ The seventh ranking feature compares the query with candidate titles and summari
 using [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2),
 with local CPU ONNX inference, masked mean pooling, and normalized vectors.
 No queries are sent to a model service. The pinned model revision is recorded in
-`nd/semantic.py` and in the downloaded model's `source.json`.
+`src/semantic.rs` and in the downloaded model's `source.json`.
 
-From source, install dependencies once:
-
-```powershell
-.venv\Scripts\python -m pip install -e ".[semantic]"
-```
-
-Then choose **Settings → Prepare local model**, or run:
-
-```powershell
-.venv\Scripts\python -m nd.semantic prepare
-.venv\Scripts\python -m nd.semantic status
-```
-
-Preparing downloads about 90 MB once. Runtime uses only local files. Without the
-optional dependencies or model, ordinary heuristic ranking remains available.
-`ND_DISABLE_SEMANTIC=1` disables the feature. Prepare the model before generating
-a serious LTR dataset; runtime and training share the same seven-feature function.
-Existing six-feature models remain readable.
+Choose **Settings → Prepare local model**, or run `tamriel-cli semantic prepare`.
+Preparing downloads about 90 MB once; after that only local files are used.
+Without the model, ordinary heuristic ranking remains available, and
+`ND_DISABLE_SEMANTIC=1` turns the feature off. Prepare the model before
+generating a serious training set: the app and training share the same
+seven-feature function. Existing six-feature models remain readable.
 
 ## Build the Windows executable
 
-```powershell
-.venv\Scripts\python -m pip install -e ".[dev,semantic]" lightgbm numpy
-.\build_windows.bat
-.\dist\Tamriel.exe
-```
+`cargo build --release` on Windows x64 gives one self-contained `tamriel.exe`
+with the UI inside; it uses the WebView2 runtime that ships with Windows. User
+state lives in `%LOCALAPPDATA%\Tamriel` (an existing `%LOCALAPPDATA%\Nexus
+Auto-dl` from before the rename keeps being used), while debug builds use the
+project's `data` folder. `ND_DATA_DIR` overrides the location.
 
-Build on Windows x64. The single executable bundles the UI, Python dependencies,
-and Playwright's driver; it uses the WebView2 runtime that ships with Windows. Model weights are
-prepared separately in Settings. Packaged user state lives in
-`%LOCALAPPDATA%\Tamriel` (an existing `%LOCALAPPDATA%\Nexus Auto-dl` from before
-the rename keeps being used), while source runs use the project's `data` folder.
-`ND_DATA_DIR` overrides the state location for isolated verification.
-
-`Tamriel.exe --smoke-test` opens and closes its own verification window and
-writes `native-smoke.json` in its data directory. The check verifies the actual
-WebView2 UI and Python/JavaScript bridge. It does not claim a real download.
-GitHub Actions builds an executable artifact after Windows tests pass.
+`tamriel.exe --smoke-test` opens and closes its own window and writes
+`native-smoke.json` in its data directory. It checks the real WebView2 page, its
+bridge to the app, and that the built-in browser can be driven; it does not claim
+a real download. GitHub Actions runs it on every push and keeps the exe as an
+artifact.
 
 ## Training the ranking model (optional)
 
 Out of the box the scorer uses hand-tuned weights. You can train a LightGBM
-LambdaRank model for better accuracy and drop it at `nd/models/ltr.txt` — the
-app then picks it up automatically (set `ND_DISABLE_LTR=1` to force the
-heuristic). The pipeline lives in `nd/training/`.
+LambdaRank model on your own usage and put it in the data folder as `ltr.txt`;
+the app then ranks with it (`ND_DISABLE_LTR=1` forces the heuristic).
 
-### Recommended: train on your own usage (the flywheel)
-
-Every time the app resolves a name — auto-pick, Gemini pick, or a manual
-confirmation in the Review tab — it logs the query, the chosen mod, and the
-**full candidate slate** to `data/training_log.jsonl`. That's a labelled
-ranking group produced by the exact search pipeline you'd train on, with no
-scraping and no downloads. Human confirmations are gold labels; auto/Gemini
-picks are weaker. Once you've accumulated a few hundred groups:
+Every time the app resolves a name — auto-pick, Gemini pick, or your choice in
+Review — it logs the query, the chosen mod and the **full candidate slate** to
+`training_log.jsonl`. Your confirmations are the best labels; auto and Gemini
+picks are weaker. With a few hundred of them, and the
+[LightGBM command-line program](https://github.com/microsoft/LightGBM/releases):
 
 ```powershell
-pip install lightgbm numpy
-
-# 1. Convert the usage log into training groups (no browser needed —
-#    candidates were captured at resolution time).
-python -m nd.training.build_dataset from-log --candidates data/candidates.jsonl
-#    Gold only:  add  --kinds confirmed
-
-# 2. Featurize (CPU-only; needs your Nexus API key for metadata).
-python -m nd.training.build_dataset featurize \
-    --candidates data/candidates.jsonl --out data/ltr_train
-
-# 3. Train -> nd/models/ltr.txt (+ a sidecar .json with metrics).
-python -m nd.training.train_ltr --data data/ltr_train --out nd/models/ltr.txt
+tamriel-cli from-log --out candidates.jsonl          # add --kinds confirmed for your own picks only
+tamriel-cli featurize --candidates candidates.jsonl --out ltr
+lightgbm config=ltr.conf                              # writes ltr.ltr.txt
+copy ltr.ltr.txt $env:LOCALAPPDATA\Tamriel\ltr.txt
 ```
 
-The log is append-only, so the dataset grows as you use the app and you can
-retrain whenever you like. This sidesteps the brittleness of scraping external
-modlists entirely.
-
-### Alternative: bootstrap from external modlists
-
-`nd.training.wabbajack_scraper` and `collections_scraper` can seed pairs from
-public Wabbajack lists / Nexus Collections, followed by a browser `harvest`
-step to fetch candidates. Heads-up: Wabbajack download URLs rot over time and
-the `.wabbajack` files are multi-GB each, so the flywheel above is the more
-reliable path.
+`tamriel-cli wabbajack` and `collections` can seed name → mod pairs from public
+Wabbajack lists or Nexus collections instead, followed by `harvest`, which
+searches for each. `tamriel-cli --help` lists every option.
 
 ## Development / tests
 
 ```powershell
-pip install .[dev]        # pytest
-pip install lightgbm numpy   # for the end-to-end training test
-.venv/bin/python -m pytest -q  # no network or browser required
+cargo test        # no network, browser or MO2 needed; runs on any OS
+cargo clippy --all-targets
 ```
 
-The suite (295 tests) covers the parser, scorer (incl. LTR fallback),
-persistence, Nexus file selection + cache, the Gemini tiebreaker (mocked HTTP),
-browser launch and the built-in window, requirements, collections, the MO2
-installer and tools, BSA reading, SKSE plugin parsing, BodySlide, the Skyrim
-settings tools, and a synthetic featurize → train → load → predict round-trip.
+The tests build made-up MO2 instances in temporary folders and cover the parser,
+scoring, name resolution against a small made-up Nexus, a whole download run,
+requirements, collections, the installer (FOMODs included), the MO2, BodySlide
+and Skyrim tools, BSA and SKSE plugin reading, and the browser client against a
+stand-in browser.
 
 ## Known limitations and plans
 
@@ -350,9 +311,10 @@ MIT. See `LICENSE`.
 
 ## Acknowledgements
 
-Built on [pywebview](https://pywebview.flowrl.com/), [Playwright](https://playwright.dev/python/), [rapidfuzz](https://github.com/maxbachmann/RapidFuzz), [lz4](https://github.com/python-lz4/python-lz4) and Tailwind CSS. The logo's
+Built with Rust on [wry and tao](https://github.com/tauri-apps/wry), [tract](https://github.com/sonos/tract)
+and Tailwind CSS. The logo's
 letters are [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font
-License 1.1), drawn as outlines by `packaging/make_icon.py`.
+License 1.1), drawn as outlines.
 
 Tamriel is a fan-made tool. It is not affiliated with or endorsed by Bethesda
 Softworks, ZeniMax Media or Nexus Mods; *The Elder Scrolls* and *Skyrim* are

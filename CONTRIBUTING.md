@@ -5,22 +5,22 @@ Thanks for helping. Bug reports and ideas go in
 
 ## Set up
 
-The app runs on Windows; the tests run anywhere.
+The app runs on Windows; the tests run anywhere. Install
+[Rust](https://rustup.rs/), then:
 
 ```bash
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt pytest      # Windows: .venv\Scripts\pip
-.venv/bin/python -m pytest -q                          # no network or browser needed
+cargo test                      # no network or browser needed
+cargo clippy --all-targets      # must stay free of warnings
+cargo run                       # the app (its window also opens on macOS)
 ```
 
-On Windows, `launch_app.bat` starts the app from source and `build_windows.bat`
-builds `dist\Tamriel.exe`. GitHub Actions runs the tests and builds the exe on
-every push and pull request.
+GitHub Actions runs both on Windows, builds the exe and opens it once, on every
+push and pull request.
 
 ## Where it fails most
 
 Bug reports carry a "Failed at" answer and, usually, the app's **copy report**
-text. `python scripts/issue_stats.py` (needs the `gh` CLI) counts them across
+text. `cargo run --bin tamriel-cli issue-stats` (needs the `gh` CLI) counts them across
 all issues: by stage, by reason, by mod and by setup. Start with whatever tops
 that list.
 

@@ -3,16 +3,21 @@
 What was checked on a real Windows 11 PC with Skyrim SE and a portable MO2
 setup (about 1,600 mods), beyond the automated test suite.
 
-## Automated tests
+**The app was rewritten in Rust after 1.0.1. Everything under "1.0" and
+"Earlier releases" below was checked with the Python version.** The Rust version
+has not yet downloaded from Nexus or installed into MO2 on a real PC.
 
-295 tests pass on Windows (GitHub Actions, every push) and macOS. They need no
-network or browser: parser, scorer (incl. the LTR fallback), persistence, Nexus
-file selection and cache, the Gemini tiebreaker (mocked HTTP), browser launch
-and the built-in window, requirements, collections, the MO2 installer and
-tools, BSA reading, SKSE plugin parsing, BodySlide, the Skyrim settings tools,
-and a featurize → train → load → predict round trip.
+## Rust version
 
-## 1.0 — downloads in the built-in Nexus window
+- `cargo test` passes on Windows (GitHub Actions, every push) and macOS.
+- The exe is started on Windows by GitHub Actions on every push: the WebView2
+  page draws its six tabs and calls the app, and the browser client connects to
+  the window's debug port and presses a button in it.
+- Compared with the Python version before that was removed: the same results for
+  real mod lists, file names, title matching, ranking, file matching, a LightGBM
+  model's scores and the language model's similarities.
+
+## 1.0 (Python) — downloads in the built-in Nexus window
 
 - Signed into Nexus once in the app's own window (WebView2). The sign-in
   survived app restarts; `navigator.webdriver` is false there.
@@ -24,7 +29,7 @@ and a featurize → train → load → predict round trip.
 - The packaged `Tamriel.exe` passed its `--smoke-test` (all six tabs, the
   JavaScript ↔ Python bridge, LZ4).
 
-## 1.0 — everything else, against the real MO2 setup
+## 1.0 (Python) — everything else, against the real MO2 setup
 
 17/17 passed through the app's own API: masters check, SKSE plugins vs the game
 version, archived-script shadowing, prunable mods (read only), clean downloads

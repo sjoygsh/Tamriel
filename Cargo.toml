@@ -1,0 +1,43 @@
+[package]
+name = "tamriel"
+version = "2.0.0"
+edition = "2021"
+description = "All-in-one Skyrim SE/AE mod downloader and MO2 helper"
+license = "MIT"
+repository = "https://github.com/sjoygsh/Tamriel"
+default-run = "tamriel"
+
+[dependencies]
+encoding_rs = "0.8"
+fancy-regex = "0.14"
+flate2 = "1"
+lz4_flex = "0.11"
+native-tls = "0.2"
+regex = "1"
+rfd = "0.18"
+roxmltree = "0.20"
+serde_json = { version = "1", features = ["preserve_order"] }
+tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
+tao = "0.38"
+tract-onnx = "0.23"
+unicode-normalization = "0.1"
+ureq = { version = "2.12", default-features = false, features = ["native-tls", "json"] }
+wry = "0.58"
+zip = { version = "2", default-features = false, features = ["deflate", "deflate64"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[lints.clippy]
+regex_creation_in_loops = "allow"   # `re!` compiles each pattern once
+result_large_err = "allow"
+type_complexity = "allow"
